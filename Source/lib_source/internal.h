@@ -26,7 +26,11 @@
 #endif
 
 #ifndef FASTCALL
+#ifdef __SASC
+#define FASTCALL __regargs
+#else
 #define FASTCALL
+#endif
 #endif
 
 #ifndef XML_MIN_SIZE

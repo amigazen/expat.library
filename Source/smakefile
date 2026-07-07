@@ -1,0 +1,88 @@
+#
+# :ts=8
+#
+###############################################################################
+
+NAME = expat.library
+
+###############################################################################
+
+OPTIMIZE = optimize opttime
+DEBUG = symbolflush noopt
+
+###############################################################################
+
+CFLAGS = resopt idlen=64 comnest streq strmerge nostkchk \
+	includedir=include includedir=/include includedir=/SDK/Include_h includedir=include: includedir=/include \
+	$(OPTIMIZE) debug=$(DEBUG) \
+	params=register strsect=code mccons smallcode smalldata \
+	unsignedchars nomultipleincludes structureequivalence \
+	optimizescheduler noversion noicons memorysize=huge \
+	stringsconst nostartup
+LFLAGS = addsym smallcode smalldata noicons batch stripdebug
+
+###############################################################################
+
+OBJS = \
+	StartUp.o \
+	LibInit.o \
+	xmlparse.o \
+	xmltok.o \
+	xmltok_encodings.o \
+	xmltok_impl_normal.o \
+	xmltok_impl_little2.o \
+	xmltok_impl_big2.o \
+	xmlrole.o
+
+###############################################################################
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+	Sc $(LFLAGS) NOSTARTUP LINK TO $@ $(OBJS)
+
+install: $(NAME)
+	copy $(NAME) LIBS:
+
+clean:
+	delete $(NAME) $(NAME).debug $(NAME).map $(OBJS) all
+
+###############################################################################
+
+StartUp.o: lib_source/StartUp.c
+	cd lib_source && Sc $(CFLAGS) OBJNAME /$@ StartUp.c
+
+LibInit.o: lib_source/LibInit.c
+	cd lib_source && Sc $(CFLAGS) OBJNAME /$@ LibInit.c
+
+xmlparse.o: lib_source/xmlparse.c lib_source/expat.h lib_source/xmlrole.h lib_source/xmltok.h
+	cd lib_source && Sc $(CFLAGS) OBJNAME /$@ xmlparse.c
+
+xmltok.o: lib_source/xmltok.c lib_source/xmltok_ns.c lib_source/ascii.h \
+	lib_source/xmltok.h lib_source/xmltok_impl.h lib_source/xmltok_local.h \
+	lib_source/xmltok_encodings.h lib_source/nametab.h
+	cd lib_source && Sc $(CFLAGS) OBJNAME /$@ xmltok.c
+
+xmltok_encodings.o: lib_source/xmltok_encodings.c lib_source/xmltok_tables.h \
+	lib_source/xmltok_encodings.h lib_source/xmltok_impl_decl.h lib_source/xmltok.h \
+	lib_source/xmltok_local.h lib_source/xmltok_impl.h
+	cd lib_source && Sc $(CFLAGS) OBJNAME /$@ xmltok_encodings.c
+
+xmltok_impl_normal.o: lib_source/xmltok_impl_normal.c lib_source/xmltok_impl.c lib_source/xmltok_impl.h \
+	lib_source/xmltok.h lib_source/xmltok_local.h lib_source/ascii.h
+	cd lib_source && Sc $(CFLAGS) OBJNAME /$@ xmltok_impl_normal.c
+
+xmltok_impl_little2.o: lib_source/xmltok_impl_little2.c lib_source/xmltok_impl.c lib_source/xmltok_impl.h \
+	lib_source/xmltok.h lib_source/xmltok_local.h lib_source/nametab.h lib_source/ascii.h
+	cd lib_source && Sc $(CFLAGS) OBJNAME /$@ xmltok_impl_little2.c
+
+xmltok_impl_big2.o: lib_source/xmltok_impl_big2.c lib_source/xmltok_impl.c lib_source/xmltok_impl.h \
+	lib_source/xmltok.h lib_source/xmltok_local.h lib_source/nametab.h lib_source/ascii.h
+	cd lib_source && Sc $(CFLAGS) OBJNAME /$@ xmltok_impl_big2.c
+
+xmlrole.o: lib_source/xmlrole.c lib_source/ascii.h lib_source/xmlrole.h
+	cd lib_source && Sc $(CFLAGS) OBJNAME /$@ xmlrole.c
+
+###############################################################################
+
+.PHONY: install clean

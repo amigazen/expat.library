@@ -619,6 +619,14 @@ struct XML_ParserStruct {
 
 #define parsing (processor != prologInitProcessor)
 
+static XML_Parser parserCreateMM(const XML_Char *encodingName,
+                                 const XML_Memory_Handling_Suite *memsuite,
+                                 const XML_Char *namespaceSep);
+
+static XML_Parser externalEntityParserCreateImpl(XML_Parser oldParser,
+                                                 const XML_Char *context,
+                                                 const XML_Char *entityEncoding);
+
 XML_Parser __saveds
 XML_ParserCreate(register const XML_Char *_encodingName GNUCREG(a0))
 {
@@ -636,13 +644,19 @@ XML_ParserCreateNS(register const XML_Char *_encodingName GNUCREG(a0), register 
   return XML_ParserCreate_MM(encodingName, NULL, tmp);
 }
 
-XML_Parser __saveds
-XML_ParserCreate_MM(register const XML_Char *_encodingName GNUCREG(a0),
-		    register const XML_Memory_Handling_Suite *_memsuite GNUCREG(a1),
-		    register const XML_Char *nameSep GNUCREG(a2)) {
-  
-  const XML_Char *encodingName = _encodingName;
-  const XML_Memory_Handling_Suite *memsuite = _memsuite;
+XML_Parser __saveds ASM
+XML_ParserCreate_MM(register __a0 const XML_Char *encodingName,
+                    register __a1 const XML_Memory_Handling_Suite *memsuite,
+                    register __a2 const XML_Char *nameSep)
+{
+  return parserCreateMM(encodingName, memsuite, nameSep);
+}
+
+static XML_Parser
+parserCreateMM(const XML_Char *encodingName,
+               const XML_Memory_Handling_Suite *memsuite,
+               const XML_Char *namespaceSep)
+{
   XML_Parser parser;
   static const XML_Char implicitContext[] = {
     'x', 'm', 'l', '=', 'h', 't', 't', 'p', ':', '/', '/',
@@ -716,10 +730,10 @@ XML_ParserCreate_MM(register const XML_Char *_encodingName GNUCREG(a0),
     return NULL;
   }
 
-  if (nameSep) {
+  if (namespaceSep) {
     ns = XML_TRUE;
     internalEncoding = XmlGetInternalEncodingNS();
-    namespaceSeparator = *nameSep;
+    namespaceSeparator = *namespaceSep;
 
     if (!setContext(parser, implicitContext)) {
       XML_ParserFree(parser);
@@ -860,13 +874,19 @@ XML_SetEncoding(register XML_Parser parser GNUCREG(a0), register const XML_Char 
   return 1;
 }
 
-XML_Parser __saveds
-XML_ExternalEntityParserCreate(register XML_Parser _oldParser GNUCREG(a0),
-						   register const XML_Char *_context GNUCREG(a1),
-						   register const XML_Char *encodingName GNUCREG(a2))
+XML_Parser __saveds ASM
+XML_ExternalEntityParserCreate(register __a0 XML_Parser oldParser,
+                               register __a1 const XML_Char *context,
+                               register __a2 const XML_Char *encodingName)
 {
-  XML_Parser oldParser = _oldParser;
-  const XML_Char *context = _context;
+  return externalEntityParserCreateImpl(oldParser, context, encodingName);
+}
+
+static XML_Parser
+externalEntityParserCreateImpl(XML_Parser oldParser,
+                               const XML_Char *context,
+                               const XML_Char *entityEncoding)
+{
   XML_Parser parser = oldParser;
   DTD *oldDtd = &dtd;
   XML_StartElementHandler oldStartElementHandler = startElementHandler;
@@ -918,11 +938,11 @@ XML_ExternalEntityParserCreate(register XML_Parser _oldParser GNUCREG(a0),
     XML_Char tmp[2];
 
     *tmp = namespaceSeparator;
-    parser = XML_ParserCreate_MM(encodingName, &parser->m_mem,
+    parser = XML_ParserCreate_MM(entityEncoding, &parser->m_mem,
                                  tmp);
   }
   else {
-    parser = XML_ParserCreate_MM(encodingName, &parser->m_mem,
+    parser = XML_ParserCreate_MM(entityEncoding, &parser->m_mem,
                                  NULL);
   }
 
@@ -1332,7 +1352,7 @@ XML_SetParamEntityParsing(register XML_Parser parser GNUCREG(a0),
 }
 
 enum XML_Status __saveds
-XML_Parse(register XML_Parser _parser GNUCREG(a0),register  const char *_s GNUCREG(a1),
+XML_Parse(register XML_Parser _parser GNUCREG(a0), register const char *_s GNUCREG(a1),
 	  register int _len GNUCREG(d0), register int _isFinal GNUCREG(d1))
 {
   XML_Parser parser = _parser;
@@ -1506,8 +1526,8 @@ XML_GetBuffer(register XML_Parser _parser GNUCREG(a0), register int _len GNUCREG
   return bufferEnd;
 }
 
-enum __saveds
-XML_Error XML_GetErrorCode(register XML_Parser parser GNUCREG(a0))
+enum XML_Error __saveds
+XML_GetErrorCode(register XML_Parser parser GNUCREG(a0))
 {
   return errorCode;
 }
@@ -1531,10 +1551,15 @@ XML_GetCurrentByteCount(register XML_Parser parser GNUCREG(a0))
 const char * __saveds
 XML_GetInputContext(register XML_Parser parser GNUCREG(a0), register int *offset GNUCREG(a1), register int *size GNUCREG(a2))
 {
+  int *offsetPtr;
+  int *sizePtr;
+
+  offsetPtr = offset;
+  sizePtr = size;
 #ifdef XML_CONTEXT_BYTES
   if (eventPtr && buffer) {
-    *offset = eventPtr - buffer;
-    *size   = bufferEnd - buffer;
+    *offsetPtr = eventPtr - buffer;
+    *sizePtr   = bufferEnd - buffer;
     return buffer;
   }
 #endif /* defined XML_CONTEXT_BYTES */

@@ -1,0 +1,4 @@
+*.o
+*.uaem
+output.txt
+*.map

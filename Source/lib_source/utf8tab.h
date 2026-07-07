@@ -2,6 +2,9 @@
    See the file COPYING for copying permission.
 */
 
+#ifndef XMLTOK_IMPL_H
+#include "xmltok_impl.h"
+#endif
 
 /* 0x80 */ BT_TRAIL, BT_TRAIL, BT_TRAIL, BT_TRAIL,
 /* 0x84 */ BT_TRAIL, BT_TRAIL, BT_TRAIL, BT_TRAIL,
@@ -34,4 +37,4 @@
 /* 0xF0 */ BT_LEAD4, BT_LEAD4, BT_LEAD4, BT_LEAD4,
 /* 0xF4 */ BT_LEAD4, BT_NONXML, BT_NONXML, BT_NONXML,
 /* 0xF8 */ BT_NONXML, BT_NONXML, BT_NONXML, BT_NONXML,
-/* 0xFC */ BT_NONXML, BT_NONXML, BT_MALFORM, BT_MALFORM,
+/* 0xFC */ BT_NONXML, BT_NONXML, BT_MALFORM, BT_MALFORM

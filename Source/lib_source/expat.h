@@ -219,10 +219,10 @@ XML_ParserCreateNS(register const XML_Char *_encodingName GNUCREG(a0), register 
    the given suite.
 */
 
-extern XMLPARSEAPI(XML_Parser) __saveds
-XML_ParserCreate_MM(register const XML_Char *_encoding GNUCREG(a0),
-		    register const XML_Memory_Handling_Suite *_memsuite GNUCREG(a1),
-		    register const XML_Char *namespaceSeparator GNUCREG(a2));
+extern XMLPARSEAPI(XML_Parser) __saveds ASM
+XML_ParserCreate_MM(register __a0 const XML_Char *encoding,
+		    register __a1 const XML_Memory_Handling_Suite *memsuite,
+		    register __a2 const XML_Char *namespaceSeparator);
 
 /* Prepare a parser object to be re-used.  This is particularly
    valuable when memory allocation overhead is disproportionatly high,
@@ -764,10 +764,10 @@ XML_ParseBuffer(register XML_Parser _parser GNUCREG(a0), register int _len GNUCR
    initialized from the parser argument.  Returns 0 if out of memory.
    Otherwise returns a new XML_Parser object.
 */
-extern XMLPARSEAPI(XML_Parser) __saveds
-XML_ExternalEntityParserCreate(register XML_Parser _oldParser GNUCREG(a0),
- 			       register const XML_Char *_context GNUCREG(a1),
- 			       register const XML_Char *encoding GNUCREG(a2));
+extern XMLPARSEAPI(XML_Parser) __saveds ASM
+XML_ExternalEntityParserCreate(register __a0 XML_Parser oldParser,
+			       register __a1 const XML_Char *context,
+			       register __a2 const XML_Char *encoding);
 
 enum XML_ParamEntityParsing {
   XML_PARAM_ENTITY_PARSING_NEVER,

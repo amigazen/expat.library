@@ -16,6 +16,7 @@
 #include <exec/resident.h>
 #include <exec/initializers.h>
 
+#include <clib/compiler-specific.h>
 
 #ifdef __MAXON__
 #include <pragma/exec_lib.h>
@@ -27,7 +28,7 @@
 
 
 #ifdef __GNUC__
-#include "../include/expat/expatbase.h"
+#include "/include/expat/expatbase.h"
 #elif VBCC
 #include "include/expat/expatbase.h"
 #else
@@ -36,8 +37,8 @@
 #include "expat.h"
 
 
-extern ULONG __saveds __stdargs L_OpenLibs(struct ExpatBase *ExpatBase);
-extern void  __saveds __stdargs L_CloseLibs(void);
+extern ULONG __SAVE_DS__ __STDARGS__ L_OpenLibs(struct ExpatBase *ExpatBase);
+extern VOID  __SAVE_DS__ __STDARGS__ L_CloseLibs(void);
 
 struct ExpatBase * __saveds ASM InitLib( register __a6 struct ExecBase    *sysbase GNUCREG(a6),
                                            register __a0 SEGLISTPTR          seglist GNUCREG(a0),
@@ -158,6 +159,8 @@ APTR FuncTab [] =
  XML_ExpatVersionInfo,
  /* Added expat 1.95.3 */
  XML_ParserReset,
+ /* Added expat 1.95.4 */
+ XML_SetSkippedEntityHandler,
  /* Added expat 1.95.5 */
  XML_UseForeignDTD,
  XML_GetFeatureList,

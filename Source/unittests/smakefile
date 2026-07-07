@@ -1,0 +1,62 @@
+#
+# :ts=8
+#
+# ExpatTest - unit test binary for expat.library
+#
+
+NAME = ExpatTest
+
+###############################################################################
+
+OPTIMIZE = optimize opttime
+DEBUG = symbolflush noopt
+
+###############################################################################
+
+CFLAGS = resopt idlen=64 comnest streq strmerge nostkchk \
+	includedir=//SDK/Include_h includedir=../include includedir=include: \
+	$(OPTIMIZE) debug=$(DEBUG) \
+	params=register strsect=code mccons smallcode smalldata \
+	unsignedchars nomultipleincludes structureequivalence \
+	optimizescheduler noversion noicons memorysize=huge \
+	stringsconst
+LFLAGS = addsym smallcode smalldata noicons batch stripdebug
+
+###############################################################################
+
+OBJS = expattest.o chardata.o test_harness.o
+
+LIBS = sc:lib/sc.lib sc:lib/scm.lib lib:small.lib lib:debug.lib
+
+###############################################################################
+
+all: $(NAME)
+
+$(NAME): $(OBJS)
+	slink sc:lib/c.o $(OBJS) to $@ lib $(LIBS) $(LFLAGS) \
+		map $@.map,fhx fwidth 32 pwidth 32 swidth 32
+
+###############################################################################
+
+clean:
+	delete $(NAME) $(NAME).map $(OBJS)
+
+###############################################################################
+
+test: $(NAME)
+	$(NAME)
+
+###############################################################################
+
+expattest.o: expattest.c chardata.h test_harness.h
+	Sc $(CFLAGS) OBJNAME $@ $<
+
+chardata.o: chardata.c chardata.h test_harness.h
+	Sc $(CFLAGS) OBJNAME $@ $<
+
+test_harness.o: test_harness.c test_harness.h
+	Sc $(CFLAGS) OBJNAME $@ $<
+
+###############################################################################
+
+.PHONY: test clean

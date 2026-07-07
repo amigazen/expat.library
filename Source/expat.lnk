@@ -1,0 +1,10 @@
+FROM "StartUp.o"+"LibInit.o"+"xmlparse.o"+"xmltok.o"+"xmltok_encodings.o"+"xmltok_impl_normal.o"+"xmltok_impl_little2.o"+"xmltok_impl_big2.o"+"xmlrole.o"
+TO "expat.library"
+LIB LIB:sc.lib LIB:amiga.lib
+ADDSYM
+SMALLCODE
+SMALLDATA
+STRIPDEBUG
+BATCH
+NOICONS
+

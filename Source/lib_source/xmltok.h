@@ -5,6 +5,17 @@
 #ifndef XmlTok_INCLUDED
 #define XmlTok_INCLUDED 1
 
+/*
+ * SAS/C cannot place a calling-convention keyword inside function-pointer
+ * typedefs (e.g. "typedef int (FASTCALL *SCANNER)(...)").  Use EXPAT_MCALL
+ * on function definitions only; keep pointer types plain on SAS/C.
+ */
+#ifdef __SASC
+#define EXPAT_MCALL
+#else
+#define EXPAT_MCALL FASTCALL
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -125,7 +136,7 @@ typedef struct {
 struct encoding;
 typedef struct encoding ENCODING;
 
-typedef int (FASTCALL *SCANNER)(const ENCODING *,
+typedef int (EXPAT_MCALL *SCANNER)(const ENCODING *,
                                 const char *,
                                 const char *,
                                 const char **);
@@ -133,37 +144,37 @@ typedef int (FASTCALL *SCANNER)(const ENCODING *,
 struct encoding {
   SCANNER scanners[XML_N_STATES];
   SCANNER literalScanners[XML_N_LITERAL_TYPES];
-  int (FASTCALL *sameName)(const ENCODING *,
+  int (EXPAT_MCALL *sameName)(const ENCODING *,
                            const char *,
                            const char *);
-  int (FASTCALL *nameMatchesAscii)(const ENCODING *,
+  int (EXPAT_MCALL *nameMatchesAscii)(const ENCODING *,
                                    const char *,
                                    const char *,
                                    const char *);
-  int (FASTCALL *nameLength)(const ENCODING *, const char *);
-  const char *(FASTCALL *skipS)(const ENCODING *, const char *);
-  int (FASTCALL *getAtts)(const ENCODING *enc,
+  int (EXPAT_MCALL *nameLength)(const ENCODING *, const char *);
+  const char *(EXPAT_MCALL *skipS)(const ENCODING *, const char *);
+  int (EXPAT_MCALL *getAtts)(const ENCODING *enc,
                           const char *ptr,
                           int attsMax,
                           ATTRIBUTE *atts);
-  int (FASTCALL *charRefNumber)(const ENCODING *enc, const char *ptr);
-  int (FASTCALL *predefinedEntityName)(const ENCODING *,
+  int (EXPAT_MCALL *charRefNumber)(const ENCODING *enc, const char *ptr);
+  int (EXPAT_MCALL *predefinedEntityName)(const ENCODING *,
                                        const char *,
                                        const char *);
-  void (FASTCALL *updatePosition)(const ENCODING *,
+  void (EXPAT_MCALL *updatePosition)(const ENCODING *,
                                   const char *ptr,
                                   const char *end,
                                   POSITION *);
-  int (FASTCALL *isPublicId)(const ENCODING *enc,
+  int (EXPAT_MCALL *isPublicId)(const ENCODING *enc,
                              const char *ptr,
                              const char *end,
                              const char **badPtr);
-  void (FASTCALL *utf8Convert)(const ENCODING *enc,
+  void (EXPAT_MCALL *utf8Convert)(const ENCODING *enc,
                                const char **fromP,
                                const char *fromLim,
                                char **toP,
                                const char *toLim);
-  void (FASTCALL *utf16Convert)(const ENCODING *enc,
+  void (EXPAT_MCALL *utf16Convert)(const ENCODING *enc,
                                 const char **fromP,
                                 const char *fromLim,
                                 unsigned short **toP,

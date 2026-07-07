@@ -1,0 +1,1780 @@
+TABLE OF CONTENTS
+
+expat.library/--background--
+expat.library/XML_ParserCreate
+expat.library/XML_ParserCreateNS
+expat.library/XML_ParserCreate_MM
+expat.library/XML_ExternalEntityParserCreate
+expat.library/XML_ParserFree
+expat.library/XML_Parse
+expat.library/XML_ParseBuffer
+expat.library/XML_GetBuffer
+expat.library/XML_SetStartElementHandler
+expat.library/XML_SetEndElementHandler
+expat.library/XML_SetElementHandler
+expat.library/XML_SetCharacterDataHandler
+expat.library/XML_SetProcessingInstructionHandler
+expat.library/XML_SetCommentHandler
+expat.library/XML_SetStartCdataSectionHandler
+expat.library/XML_SetEndCdataSectionHandler
+expat.library/XML_SetCdataSectionHandler
+expat.library/XML_SetDefaultHandler
+expat.library/XML_SetDefaultHandlerExpand
+expat.library/XML_SetExternalEntityRefHandler
+expat.library/XML_SetExternalEntityRefHandlerArg
+expat.library/XML_SetUnknownEncodingHandler
+expat.library/XML_SetStartNamespaceDeclHandler
+expat.library/XML_SetEndNamespaceDeclHandler
+expat.library/XML_SetNamespaceDeclHandler
+expat.library/XML_SetXmlDeclHandler
+expat.library/XML_SetStartDoctypeDeclHandler
+expat.library/XML_SetEndDoctypeDeclHandler
+expat.library/XML_SetDoctypeDeclHandler
+expat.library/XML_SetElementDeclHandler
+expat.library/XML_SetAttlistDeclHandler
+expat.library/XML_SetEntityDeclHandler
+expat.library/XML_SetUnparsedEntityDeclHandler
+expat.library/XML_SetNotationDeclHandler
+expat.library/XML_SetNotStandaloneHandler
+expat.library/XML_GetErrorCode
+expat.library/XML_ErrorString
+expat.library/XML_GetCurrentByteIndex
+expat.library/XML_GetCurrentLineNumber
+expat.library/XML_GetCurrentColumnNumber
+expat.library/XML_GetCurrentByteCount
+expat.library/XML_GetInputContext
+expat.library/XML_SetUserData
+expat.library/XML_DefaultCurrent
+expat.library/XML_UseParserAsHandlerArg
+expat.library/XML_SetBase
+expat.library/XML_GetBase
+expat.library/XML_GetSpecifiedAttributeCount
+expat.library/XML_GetIdAttributeIndex
+expat.library/XML_SetEncoding
+expat.library/XML_SetParamEntityParsing
+expat.library/XML_SetReturnNSTriplet
+expat.library/XML_ExpatVersion
+expat.library/XML_ExpatVersionInfo
+expat.library/XML_ParserReset
+expat.library/XML_SetSkippedEntityHandler
+expat.library/XML_UseForeignDTD
+expat.library/XML_GetFeatureList
+expat.library/--background--
+
+    NAME
+	expat.library -- stream-oriented XML 1.0 parser (Expat 1.95.5)
+
+	expat.library wraps the Expat 1.95.5 stream-oriented XML parser as a
+	standard AmigaOS shared library. Include <proto/expat.h>, define
+	struct Library *ExpatBase, and open with OpenLibrary("expat.library", 0).
+
+	Expat is a non-validating XML 1.0 parser. It reads XML text in one or
+	more buffers and invokes application callbacks ("handlers") as markup
+	and content are recognised. The application never asks the parser for
+	the next token; instead it registers handlers and feeds bytes.
+
+	The typical create / configure / parse / free cycle is:
+
+	    XML_Parser p;
+	    int done;
+
+	    p = XML_ParserCreate(NULL);
+	    XML_SetElementHandler(p, startTag, endTag);
+	    XML_SetCharacterDataHandler(p, charData);
+	    do {
+		len = fread(buf, 1, sizeof(buf), in);
+		done = feof(in);
+		if (XML_Parse(p, buf, len, done) == 0) {
+		    /* XML_GetErrorCode(p), XML_GetCurrentLineNumber(p) ... */
+		    break;
+		}
+	    } while (!done);
+	    XML_ParserFree(p);
+
+	Alternatively, XML_GetBuffer()/XML_ParseBuffer() let Expat own the
+	input buffer and avoid one copy.
+
+    CALLBACKS
+
+	Handlers are ordinary C functions called by the library. Because the
+	library is a separate code segment, every handler you register MUST be
+	compiled with the SAS/C __saveds attribute (or the equivalent for your
+	compiler) so that the small-data base register (A4) is set up on entry.
+	The example harness in Source/unittests/ demonstrates this.
+
+	Handlers receive the user-data pointer set with XML_SetUserData() as
+	their first argument, unless XML_UseParserAsHandlerArg() has been
+	called, in which case they receive the XML_Parser instead.
+
+    NAMESPACES
+
+	A parser created with XML_ParserCreateNS() (or XML_ParserCreate_MM()
+	with a non-NULL separator) performs namespace processing. Element and
+	attribute names that belong to a namespace are reported to handlers as
+	the namespace URI, the separator character, and the local name joined
+	together, e.g. "http://www.w3.org/XML/1998/namespace lang". See
+	XML_SetReturnNSTriplet() for the three-part form.
+
+    CHARACTER ENCODING
+
+	Strings passed to handlers are UTF-8 by default (XML_Char is char in
+	this build; the library is not the wchar_t/UTF-16 variant). The parser
+	auto-detects UTF-8, UTF-16 (either byte order) and ISO-8859-1 from the
+	byte-order mark and XML declaration, and converts content to UTF-8
+	before it reaches your handlers.
+
+    WARNING
+
+	XML_Parse() and XML_ParseBuffer() return 0 (XML_STATUS_ERROR) on a
+	parse error. Always check the return value and, on failure, query
+	XML_GetErrorCode() and the current position functions. A single logical
+	document is parsed across successive XML_Parse() calls; only the final
+	call may pass isFinal = 1.
+
+	Configure handlers, encoding, foreign-DTD and namespace-triplet options
+	BEFORE the first XML_Parse()/XML_ParseBuffer() call. Several setters
+	silently have no effect once parsing has begun.
+
+    SEE ALSO
+	<expat/expat.h>, Source/unittests/expattest.c, James Clark Expat docs
+	(SDK/doc/reference.html)
+expat.library/XML_ParserCreate
+
+    NAME
+	XML_ParserCreate -- create a parser instance
+
+    SYNOPSIS
+	parser = XML_ParserCreate(encodingName)
+	D0                        A0
+
+	XML_Parser XML_ParserCreate(const XML_Char *);
+
+    FUNCTION
+	Constructs a new parser object with no namespace processing. If
+	encodingName is non-NULL it names the character encoding the document
+	is assumed to be in, overriding auto-detection and any encoding
+	declaration in the document.
+
+    INPUTS
+	encodingName - name of the protocol-specified encoding ("UTF-8",
+	    "UTF-16", "ISO-8859-1", "US-ASCII"), or NULL to auto-detect.
+
+    RESULT
+	A new XML_Parser handle, or NULL if memory could not be allocated.
+	Free it with XML_ParserFree().
+
+    SEE ALSO
+	XML_ParserCreateNS(), XML_ParserCreate_MM(), XML_ParserFree()
+expat.library/XML_ParserCreateNS
+
+    NAME
+	XML_ParserCreateNS -- create a namespace-aware parser instance
+
+    SYNOPSIS
+	parser = XML_ParserCreateNS(encodingName, nsSep)
+	D0                          A0            D0
+
+	XML_Parser XML_ParserCreateNS(const XML_Char *, XML_Char);
+
+    FUNCTION
+	Like XML_ParserCreate(), but the parser performs namespace processing.
+	Element type names and attribute names that belong to a namespace are
+	expanded into the namespace URI, the separator character nsSep, and the
+	local part of the name. Unprefixed attribute names are never expanded;
+	unprefixed element names are expanded only when a default namespace is
+	in scope. If nsSep is 0 the URI and local part are concatenated with no
+	separator.
+
+    INPUTS
+	encodingName - protocol-specified encoding, or NULL to auto-detect.
+	nsSep        - the character used to separate the URI from the local
+	    name in expanded names (commonly a space or '|').
+
+    RESULT
+	A new namespace-aware XML_Parser handle, or NULL on failure. Free it
+	with XML_ParserFree().
+
+    SEE ALSO
+	XML_ParserCreate(), XML_ParserCreate_MM(), XML_SetReturnNSTriplet()
+expat.library/XML_ParserCreate_MM
+
+    NAME
+	XML_ParserCreate_MM -- create a parser with a custom memory suite
+
+    SYNOPSIS
+	parser = XML_ParserCreate_MM(encoding, memsuite, namespaceSeparator)
+	D0                           A0        A1        A2
+
+	XML_Parser XML_ParserCreate_MM(const XML_Char *,
+	                               const XML_Memory_Handling_Suite *,
+	                               const XML_Char *);
+
+    FUNCTION
+	Constructs a new parser using the memory-management suite referred to
+	by memsuite. If memsuite is NULL the standard library memory routines
+	are used. If namespaceSeparator is non-NULL the parser performs
+	namespace processing as described under XML_ParserCreateNS(), using the
+	character it points to as the separator. All further memory operations
+	for the created parser are taken from the given suite.
+
+	XML_ParserCreate() and XML_ParserCreateNS() are convenience wrappers
+	around this function.
+
+    INPUTS
+	encoding - protocol-specified encoding, or NULL to auto-detect.
+	memsuite - pointer to an XML_Memory_Handling_Suite of malloc/realloc/
+	    free replacements, or NULL for the default allocator.
+	namespaceSeparator - pointer to the namespace separator character, or
+	    NULL to disable namespace processing.
+
+    RESULT
+	A new XML_Parser handle, or NULL on failure. Free it with
+	XML_ParserFree().
+
+    WARNING
+	namespaceSeparator is passed by pointer (register A2), not by value.
+	Pass the address of a live XML_Char, e.g. a two-element array
+	{ ' ', '\0' }; do not cast a character constant into the pointer.
+
+    SEE ALSO
+	XML_ParserCreate(), XML_ParserCreateNS(), XML_ParserFree()
+expat.library/XML_ExternalEntityParserCreate
+
+    NAME
+	XML_ExternalEntityParserCreate -- create a parser for an external entity
+
+    SYNOPSIS
+	parser = XML_ExternalEntityParserCreate(oldParser, context, encoding)
+	D0                                      A0         A1       A2
+
+	XML_Parser XML_ExternalEntityParserCreate(XML_Parser,
+	                                          const XML_Char *,
+	                                          const XML_Char *);
+
+    FUNCTION
+	Creates a new parser, suitable for parsing an external general or
+	parameter entity, that inherits all handlers, user data and settings
+	from oldParser. It is normally called from within an external entity
+	reference handler (see XML_SetExternalEntityRefHandler()). The context
+	argument is the opaque string passed to that handler; it identifies the
+	open entities and namespace bindings in effect at the reference.
+
+    INPUTS
+	oldParser - the parser processing the entity that made the reference.
+	context   - the context string supplied to the external entity ref
+	    handler, or NULL when creating a parser for an external DTD subset
+	    (parameter entity).
+	encoding  - encoding name for the entity, or NULL.
+
+    RESULT
+	A new XML_Parser handle, or NULL if out of memory. Free it with
+	XML_ParserFree() when the entity has been parsed.
+
+    SEE ALSO
+	XML_SetExternalEntityRefHandler(), XML_SetParamEntityParsing(),
+	XML_ParserFree()
+expat.library/XML_ParserFree
+
+    NAME
+	XML_ParserFree -- destroy a parser instance
+
+    SYNOPSIS
+	XML_ParserFree(parser)
+	               A0
+
+	VOID XML_ParserFree(XML_Parser);
+
+    FUNCTION
+	Frees all memory associated with a parser created by any of the
+	XML_ParserCreate* functions or XML_ExternalEntityParserCreate().
+
+    INPUTS
+	parser - parser handle to free. May be NULL, in which case nothing
+	    happens.
+
+    RESULT
+	None.
+
+    WARNING
+	Do not use the handle after freeing it. Parsers created for external
+	entities must be freed before or independently of the parent parser
+	according to the entity parsing protocol.
+
+    SEE ALSO
+	XML_ParserCreate(), XML_ParserReset()
+expat.library/XML_Parse
+
+    NAME
+	XML_Parse -- feed a block of document text to the parser
+
+    SYNOPSIS
+	status = XML_Parse(parser, s, len, isFinal)
+	D0                 A0      A1 D0   D1
+
+	LONG XML_Parse(XML_Parser, const char *, LONG, LONG);
+
+    FUNCTION
+	Parses len bytes of XML text from buffer s. The application calls
+	XML_Parse() repeatedly with successive chunks of a single document;
+	handlers are invoked as markup and content are recognised. The last
+	chunk must be signalled by isFinal = 1 (len may be 0 on that final
+	call).
+
+    INPUTS
+	parser  - parser handle.
+	s       - buffer of document bytes (may contain binary data; length is
+	    given explicitly).
+	len     - number of valid bytes in s.
+	isFinal - non-zero if this is the final piece of the document.
+
+    RESULT
+	XML_STATUS_OK (1) on success, or XML_STATUS_ERROR (0) if a parse error
+	occurred. On error use XML_GetErrorCode() and the position functions to
+	report the problem.
+
+    SEE ALSO
+	XML_ParseBuffer(), XML_GetBuffer(), XML_GetErrorCode()
+expat.library/XML_ParseBuffer
+
+    NAME
+	XML_ParseBuffer -- parse text previously placed in the parser's buffer
+
+    SYNOPSIS
+	status = XML_ParseBuffer(parser, len, isFinal)
+	D0                       A0      D0   D1
+
+	LONG XML_ParseBuffer(XML_Parser, LONG, LONG);
+
+    FUNCTION
+	Parses len bytes of document text that the caller has copied into the
+	buffer returned by the most recent XML_GetBuffer() call. This avoids
+	the extra copy performed by XML_Parse() when the application can write
+	directly into the parser's own buffer (for example straight from a
+	device read).
+
+    INPUTS
+	parser  - parser handle.
+	len     - number of bytes written into the XML_GetBuffer() buffer.
+	isFinal - non-zero if this is the final piece of the document.
+
+    RESULT
+	XML_STATUS_OK (1) on success, or XML_STATUS_ERROR (0) on a parse error.
+
+    SEE ALSO
+	XML_GetBuffer(), XML_Parse()
+expat.library/XML_GetBuffer
+
+    NAME
+	XML_GetBuffer -- obtain a buffer to read document text into
+
+    SYNOPSIS
+	buffer = XML_GetBuffer(parser, len)
+	D0                     A0      D0
+
+	APTR XML_GetBuffer(XML_Parser, LONG);
+
+    FUNCTION
+	Returns a pointer to a buffer of at least len bytes, owned by the
+	parser, into which the application can read the next chunk of document
+	text. After filling it (with up to len bytes) call XML_ParseBuffer()
+	with the actual number of bytes read. This is the zero-copy alternative
+	to XML_Parse().
+
+    INPUTS
+	parser - parser handle.
+	len    - number of bytes of space required.
+
+    RESULT
+	Pointer to a writable buffer of at least len bytes, or NULL if memory
+	could not be allocated (in which case XML_GetErrorCode() returns
+	XML_ERROR_NO_MEMORY).
+
+    WARNING
+	The returned pointer is only valid until the next XML_GetBuffer(),
+	XML_Parse() or XML_ParseBuffer() call. Do not free it.
+
+    SEE ALSO
+	XML_ParseBuffer(), XML_Parse()
+expat.library/XML_SetStartElementHandler
+
+    NAME
+	XML_SetStartElementHandler -- set the start-tag handler
+
+    SYNOPSIS
+	XML_SetStartElementHandler(parser, start)
+	                           A0      A1
+
+	VOID XML_SetStartElementHandler(XML_Parser, XML_StartElementHandler);
+
+    FUNCTION
+	Registers a handler called for the start of every element. The handler
+	receives the element name and a NULL-terminated array of alternating
+	attribute name/value string pointers:
+
+	    void start(void *userData, const XML_Char *name,
+	               const XML_Char **atts);
+
+    INPUTS
+	parser - parser handle.
+	start  - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetEndElementHandler(), XML_SetElementHandler(),
+	XML_GetSpecifiedAttributeCount()
+expat.library/XML_SetEndElementHandler
+
+    NAME
+	XML_SetEndElementHandler -- set the end-tag handler
+
+    SYNOPSIS
+	XML_SetEndElementHandler(parser, end)
+	                         A0      A1
+
+	VOID XML_SetEndElementHandler(XML_Parser, XML_EndElementHandler);
+
+    FUNCTION
+	Registers a handler called for the end of every element (including the
+	implied end of an empty-element tag). The handler receives the element
+	name:
+
+	    void end(void *userData, const XML_Char *name);
+
+    INPUTS
+	parser - parser handle.
+	end    - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetStartElementHandler(), XML_SetElementHandler()
+expat.library/XML_SetElementHandler
+
+    NAME
+	XML_SetElementHandler -- set both element start and end handlers
+
+    SYNOPSIS
+	XML_SetElementHandler(parser, start, end)
+	                      A0      A1     A2
+
+	VOID XML_SetElementHandler(XML_Parser, XML_StartElementHandler,
+	                           XML_EndElementHandler);
+
+    FUNCTION
+	Convenience call that sets the start-element and end-element handlers
+	together. Equivalent to calling XML_SetStartElementHandler() and
+	XML_SetEndElementHandler().
+
+    INPUTS
+	parser - parser handle.
+	start  - start-element handler, or NULL.
+	end    - end-element handler, or NULL.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetStartElementHandler(), XML_SetEndElementHandler()
+expat.library/XML_SetCharacterDataHandler
+
+    NAME
+	XML_SetCharacterDataHandler -- set the character-data handler
+
+    SYNOPSIS
+	XML_SetCharacterDataHandler(parser, handler)
+	                            A0      A1
+
+	VOID XML_SetCharacterDataHandler(XML_Parser,
+	                                 XML_CharacterDataHandler);
+
+    FUNCTION
+	Registers a handler for character (text) data. The handler receives a
+	pointer and a length; the text is NOT NUL-terminated and a single run
+	of character data may be reported over several calls:
+
+	    void handler(void *userData, const XML_Char *s, int len);
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetDefaultHandler(), XML_SetElementHandler()
+expat.library/XML_SetProcessingInstructionHandler
+
+    NAME
+	XML_SetProcessingInstructionHandler -- set the PI handler
+
+    SYNOPSIS
+	XML_SetProcessingInstructionHandler(parser, handler)
+	                                    A0      A1
+
+	VOID XML_SetProcessingInstructionHandler(XML_Parser,
+	                                 XML_ProcessingInstructionHandler);
+
+    FUNCTION
+	Registers a handler for processing instructions (<?target data?>). The
+	target and data strings are NUL-terminated:
+
+	    void handler(void *userData, const XML_Char *target,
+	                 const XML_Char *data);
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetCommentHandler(), XML_SetDefaultHandler()
+expat.library/XML_SetCommentHandler
+
+    NAME
+	XML_SetCommentHandler -- set the comment handler
+
+    SYNOPSIS
+	XML_SetCommentHandler(parser, handler)
+	                      A0      A1
+
+	VOID XML_SetCommentHandler(XML_Parser, XML_CommentHandler);
+
+    FUNCTION
+	Registers a handler for XML comments (<!-- ... -->). The comment text,
+	without the delimiters, is passed NUL-terminated:
+
+	    void handler(void *userData, const XML_Char *data);
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetProcessingInstructionHandler(), XML_SetDefaultHandler()
+expat.library/XML_SetStartCdataSectionHandler
+
+    NAME
+	XML_SetStartCdataSectionHandler -- set the CDATA-start handler
+
+    SYNOPSIS
+	XML_SetStartCdataSectionHandler(parser, start)
+	                                A0      A1
+
+	VOID XML_SetStartCdataSectionHandler(XML_Parser,
+	                                     XML_StartCdataSectionHandler);
+
+    FUNCTION
+	Registers a handler called at the start of a CDATA section. The
+	character data inside the section is still reported through the
+	character-data handler:
+
+	    void start(void *userData);
+
+    INPUTS
+	parser - parser handle.
+	start  - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetEndCdataSectionHandler(), XML_SetCdataSectionHandler()
+expat.library/XML_SetEndCdataSectionHandler
+
+    NAME
+	XML_SetEndCdataSectionHandler -- set the CDATA-end handler
+
+    SYNOPSIS
+	XML_SetEndCdataSectionHandler(parser, end)
+	                              A0      A1
+
+	VOID XML_SetEndCdataSectionHandler(XML_Parser,
+	                                   XML_EndCdataSectionHandler);
+
+    FUNCTION
+	Registers a handler called at the end of a CDATA section:
+
+	    void end(void *userData);
+
+    INPUTS
+	parser - parser handle.
+	end    - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetStartCdataSectionHandler(), XML_SetCdataSectionHandler()
+expat.library/XML_SetCdataSectionHandler
+
+    NAME
+	XML_SetCdataSectionHandler -- set both CDATA start and end handlers
+
+    SYNOPSIS
+	XML_SetCdataSectionHandler(parser, start, end)
+	                           A0      A1     A2
+
+	VOID XML_SetCdataSectionHandler(XML_Parser,
+	                                XML_StartCdataSectionHandler,
+	                                XML_EndCdataSectionHandler);
+
+    FUNCTION
+	Convenience call that sets the CDATA-start and CDATA-end handlers
+	together.
+
+    INPUTS
+	parser - parser handle.
+	start  - CDATA-start handler, or NULL.
+	end    - CDATA-end handler, or NULL.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetStartCdataSectionHandler(), XML_SetEndCdataSectionHandler()
+expat.library/XML_SetDefaultHandler
+
+    NAME
+	XML_SetDefaultHandler -- set the catch-all default handler
+
+    SYNOPSIS
+	XML_SetDefaultHandler(parser, handler)
+	                      A0      A1
+
+	VOID XML_SetDefaultHandler(XML_Parser, XML_DefaultHandler);
+
+    FUNCTION
+	Registers a handler for any characters in the document that are not
+	reported to a more specific handler. This includes markup for which no
+	handler is set. Setting this handler INHIBITS the expansion of internal
+	entity references: the reference is reported to the default handler
+	instead. Use XML_SetDefaultHandlerExpand() if you do not want to
+	inhibit expansion.
+
+	    void handler(void *userData, const XML_Char *s, int len);
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetDefaultHandlerExpand(), XML_DefaultCurrent(),
+	XML_SetCharacterDataHandler()
+expat.library/XML_SetDefaultHandlerExpand
+
+    NAME
+	XML_SetDefaultHandlerExpand -- set the default handler, keep expansion
+
+    SYNOPSIS
+	XML_SetDefaultHandlerExpand(parser, handler)
+	                            A0      A1
+
+	VOID XML_SetDefaultHandlerExpand(XML_Parser, XML_DefaultHandler);
+
+    FUNCTION
+	Like XML_SetDefaultHandler(), but does NOT inhibit the expansion of
+	internal entities. The entity reference itself is not passed to the
+	default handler; its expansion is processed normally.
+
+	    void handler(void *userData, const XML_Char *s, int len);
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetDefaultHandler()
+expat.library/XML_SetExternalEntityRefHandler
+
+    NAME
+	XML_SetExternalEntityRefHandler -- set the external entity ref handler
+
+    SYNOPSIS
+	XML_SetExternalEntityRefHandler(parser, handler)
+	                                A0      A1
+
+	VOID XML_SetExternalEntityRefHandler(XML_Parser,
+	                                     XML_ExternalEntityRefHandler);
+
+    FUNCTION
+	Registers a handler for references to external parsed general entities.
+	The referenced entity is not read automatically; the handler decides
+	whether and how to parse it, typically by calling
+	XML_ExternalEntityParserCreate(). Unlike other handlers the first
+	argument is the parser, not the user data:
+
+	    int handler(XML_Parser parser, const XML_Char *context,
+	                const XML_Char *base, const XML_Char *systemId,
+	                const XML_Char *publicId);
+
+	The handler returns non-zero to continue, or 0 to abort parsing with
+	XML_ERROR_EXTERNAL_ENTITY_HANDLING.
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_ExternalEntityParserCreate(), XML_SetExternalEntityRefHandlerArg(),
+	XML_SetBase()
+expat.library/XML_SetExternalEntityRefHandlerArg
+
+    NAME
+	XML_SetExternalEntityRefHandlerArg -- set the argument passed to the
+	    external entity ref handler
+
+    SYNOPSIS
+	XML_SetExternalEntityRefHandlerArg(parser, arg)
+	                                   A0      A1
+
+	VOID XML_SetExternalEntityRefHandlerArg(XML_Parser, APTR);
+
+    FUNCTION
+	By default the external entity reference handler receives the parser as
+	its first argument. If a non-NULL arg is set here, that value is passed
+	instead. Pass NULL to restore the default (the parser).
+
+    INPUTS
+	parser - parser handle.
+	arg    - value to pass to the external entity ref handler, or NULL.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetExternalEntityRefHandler()
+expat.library/XML_SetUnknownEncodingHandler
+
+    NAME
+	XML_SetUnknownEncodingHandler -- set the unknown-encoding handler
+
+    SYNOPSIS
+	XML_SetUnknownEncodingHandler(parser, handler, data)
+	                              A0      A1       A2
+
+	VOID XML_SetUnknownEncodingHandler(XML_Parser,
+	                                   XML_UnknownEncodingHandler, APTR);
+
+    FUNCTION
+	Registers a handler that is called when the document declares an
+	encoding the parser does not natively support. The handler may fill in
+	an XML_Encoding structure describing the encoding and return 1, or
+	return 0 to raise XML_ERROR_UNKNOWN_ENCODING:
+
+	    int handler(void *encodingHandlerData, const XML_Char *name,
+	                XML_Encoding *info);
+
+	The data argument is passed as encodingHandlerData.
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+	data    - user value passed to the handler.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_ParserCreate()
+expat.library/XML_SetStartNamespaceDeclHandler
+
+    NAME
+	XML_SetStartNamespaceDeclHandler -- set the namespace-start handler
+
+    SYNOPSIS
+	XML_SetStartNamespaceDeclHandler(parser, start)
+	                                 A0      A1
+
+	VOID XML_SetStartNamespaceDeclHandler(XML_Parser,
+	                                      XML_StartNamespaceDeclHandler);
+
+    FUNCTION
+	Registers a handler called when a namespace is declared. It is invoked
+	before the start-element handler of the element carrying the xmlns
+	attribute. For a default namespace declaration prefix is NULL:
+
+	    void start(void *userData, const XML_Char *prefix,
+	               const XML_Char *uri);
+
+    INPUTS
+	parser - parser handle.
+	start  - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetEndNamespaceDeclHandler(), XML_SetNamespaceDeclHandler()
+expat.library/XML_SetEndNamespaceDeclHandler
+
+    NAME
+	XML_SetEndNamespaceDeclHandler -- set the namespace-end handler
+
+    SYNOPSIS
+	XML_SetEndNamespaceDeclHandler(parser, end)
+	                               A0      A1
+
+	VOID XML_SetEndNamespaceDeclHandler(XML_Parser,
+	                                    XML_EndNamespaceDeclHandler);
+
+    FUNCTION
+	Registers a handler called when a namespace declaration goes out of
+	scope, after the end-element handler of the declaring element. For a
+	default namespace prefix is NULL:
+
+	    void end(void *userData, const XML_Char *prefix);
+
+    INPUTS
+	parser - parser handle.
+	end    - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetStartNamespaceDeclHandler(), XML_SetNamespaceDeclHandler()
+expat.library/XML_SetNamespaceDeclHandler
+
+    NAME
+	XML_SetNamespaceDeclHandler -- set both namespace decl handlers
+
+    SYNOPSIS
+	XML_SetNamespaceDeclHandler(parser, start, end)
+	                            A0      A1     A2
+
+	VOID XML_SetNamespaceDeclHandler(XML_Parser,
+	                                 XML_StartNamespaceDeclHandler,
+	                                 XML_EndNamespaceDeclHandler);
+
+    FUNCTION
+	Convenience call that sets the namespace-start and namespace-end
+	handlers together.
+
+    INPUTS
+	parser - parser handle.
+	start  - namespace-start handler, or NULL.
+	end    - namespace-end handler, or NULL.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetStartNamespaceDeclHandler(), XML_SetEndNamespaceDeclHandler()
+expat.library/XML_SetXmlDeclHandler
+
+    NAME
+	XML_SetXmlDeclHandler -- set the XML declaration handler
+
+    SYNOPSIS
+	XML_SetXmlDeclHandler(parser, handler)
+	                      A0      A1
+
+	VOID XML_SetXmlDeclHandler(XML_Parser, XML_XmlDeclHandler);
+
+    FUNCTION
+	Registers a handler for the XML declaration (<?xml ... ?>) and for text
+	declarations at the start of external entities. version is NULL for a
+	text declaration; encoding may be NULL; standalone is -1 if absent, 0
+	for "no", 1 for "yes":
+
+	    void handler(void *userData, const XML_Char *version,
+	                 const XML_Char *encoding, int standalone);
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetDoctypeDeclHandler()
+expat.library/XML_SetStartDoctypeDeclHandler
+
+    NAME
+	XML_SetStartDoctypeDeclHandler -- set the DOCTYPE-start handler
+
+    SYNOPSIS
+	XML_SetStartDoctypeDeclHandler(parser, start)
+	                               A0      A1
+
+	VOID XML_SetStartDoctypeDeclHandler(XML_Parser,
+	                                    XML_StartDoctypeDeclHandler);
+
+    FUNCTION
+	Registers a handler called at the start of a DOCTYPE declaration,
+	before any internal or external subset is parsed:
+
+	    void start(void *userData, const XML_Char *doctypeName,
+	               const XML_Char *sysid, const XML_Char *pubid,
+	               int has_internal_subset);
+
+    INPUTS
+	parser - parser handle.
+	start  - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetEndDoctypeDeclHandler(), XML_SetDoctypeDeclHandler()
+expat.library/XML_SetEndDoctypeDeclHandler
+
+    NAME
+	XML_SetEndDoctypeDeclHandler -- set the DOCTYPE-end handler
+
+    SYNOPSIS
+	XML_SetEndDoctypeDeclHandler(parser, end)
+	                             A0      A1
+
+	VOID XML_SetEndDoctypeDeclHandler(XML_Parser,
+	                                  XML_EndDoctypeDeclHandler);
+
+    FUNCTION
+	Registers a handler called when the closing '>' of the DOCTYPE
+	declaration is reached, after any external subset has been processed:
+
+	    void end(void *userData);
+
+    INPUTS
+	parser - parser handle.
+	end    - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetStartDoctypeDeclHandler(), XML_SetDoctypeDeclHandler()
+expat.library/XML_SetDoctypeDeclHandler
+
+    NAME
+	XML_SetDoctypeDeclHandler -- set both DOCTYPE start and end handlers
+
+    SYNOPSIS
+	XML_SetDoctypeDeclHandler(parser, start, end)
+	                          A0      A1     A2
+
+	VOID XML_SetDoctypeDeclHandler(XML_Parser,
+	                               XML_StartDoctypeDeclHandler,
+	                               XML_EndDoctypeDeclHandler);
+
+    FUNCTION
+	Convenience call that sets the DOCTYPE-start and DOCTYPE-end handlers
+	together.
+
+    INPUTS
+	parser - parser handle.
+	start  - DOCTYPE-start handler, or NULL.
+	end    - DOCTYPE-end handler, or NULL.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetStartDoctypeDeclHandler(), XML_SetEndDoctypeDeclHandler()
+expat.library/XML_SetElementDeclHandler
+
+    NAME
+	XML_SetElementDeclHandler -- set the element declaration handler
+
+    SYNOPSIS
+	XML_SetElementDeclHandler(parser, eldecl)
+	                          A0      A1
+
+	VOID XML_SetElementDeclHandler(XML_Parser, XML_ElementDeclHandler);
+
+    FUNCTION
+	Registers a handler for <!ELEMENT ...> declarations in the DTD. The
+	handler receives the element name and a tree of XML_Content nodes
+	describing the content model; it is the caller's responsibility to
+	free the model:
+
+	    void eldecl(void *userData, const XML_Char *name,
+	                XML_Content *model);
+
+    INPUTS
+	parser - parser handle.
+	eldecl - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetAttlistDeclHandler(), XML_SetEntityDeclHandler()
+expat.library/XML_SetAttlistDeclHandler
+
+    NAME
+	XML_SetAttlistDeclHandler -- set the attribute-list declaration handler
+
+    SYNOPSIS
+	XML_SetAttlistDeclHandler(parser, attdecl)
+	                          A0      A1
+
+	VOID XML_SetAttlistDeclHandler(XML_Parser, XML_AttlistDeclHandler);
+
+    FUNCTION
+	Registers a handler for <!ATTLIST ...> declarations. It is called once
+	for each attribute declared, even when several are grouped in one
+	declaration:
+
+	    void attdecl(void *userData, const XML_Char *elname,
+	                 const XML_Char *attname, const XML_Char *att_type,
+	                 const XML_Char *dflt, int isrequired);
+
+	dflt is NULL for #IMPLIED or #REQUIRED. isrequired is true for
+	#REQUIRED, and true with a non-NULL dflt for #FIXED.
+
+    INPUTS
+	parser  - parser handle.
+	attdecl - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetElementDeclHandler(), XML_SetEntityDeclHandler()
+expat.library/XML_SetEntityDeclHandler
+
+    NAME
+	XML_SetEntityDeclHandler -- set the entity declaration handler
+
+    SYNOPSIS
+	XML_SetEntityDeclHandler(parser, handler)
+	                         A0      A1
+
+	VOID XML_SetEntityDeclHandler(XML_Parser, XML_EntityDeclHandler);
+
+    FUNCTION
+	Registers a handler for all entity declarations (<!ENTITY ...>),
+	general and parameter, internal and external. It supersedes the older
+	XML_SetUnparsedEntityDeclHandler():
+
+	    void handler(void *userData, const XML_Char *entityName,
+	                 int is_parameter_entity, const XML_Char *value,
+	                 int value_length, const XML_Char *base,
+	                 const XML_Char *systemId, const XML_Char *publicId,
+	                 const XML_Char *notationName);
+
+	For internal entities value is non-NULL (length value_length, not
+	NUL-terminated) and systemId is NULL. For external entities value is
+	NULL and systemId is non-NULL.
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetUnparsedEntityDeclHandler(), XML_SetNotationDeclHandler()
+expat.library/XML_SetUnparsedEntityDeclHandler
+
+    NAME
+	XML_SetUnparsedEntityDeclHandler -- set the unparsed entity handler
+	    (obsolete)
+
+    SYNOPSIS
+	XML_SetUnparsedEntityDeclHandler(parser, handler)
+	                                 A0      A1
+
+	VOID XML_SetUnparsedEntityDeclHandler(XML_Parser,
+	                                      XML_UnparsedEntityDeclHandler);
+
+    FUNCTION
+	Registers a handler for declarations of unparsed (NDATA) entities. This
+	interface is obsolete; new code should use XML_SetEntityDeclHandler().
+	The base argument reflects the value set by XML_SetBase():
+
+	    void handler(void *userData, const XML_Char *entityName,
+	                 const XML_Char *base, const XML_Char *systemId,
+	                 const XML_Char *publicId, const XML_Char *notationName);
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetEntityDeclHandler(), XML_SetNotationDeclHandler()
+expat.library/XML_SetNotationDeclHandler
+
+    NAME
+	XML_SetNotationDeclHandler -- set the notation declaration handler
+
+    SYNOPSIS
+	XML_SetNotationDeclHandler(parser, handler)
+	                           A0      A1
+
+	VOID XML_SetNotationDeclHandler(XML_Parser, XML_NotationDeclHandler);
+
+    FUNCTION
+	Registers a handler for <!NOTATION ...> declarations. notationName is
+	never NULL; the other arguments may be:
+
+	    void handler(void *userData, const XML_Char *notationName,
+	                 const XML_Char *base, const XML_Char *systemId,
+	                 const XML_Char *publicId);
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetEntityDeclHandler(), XML_SetUnparsedEntityDeclHandler()
+expat.library/XML_SetNotStandaloneHandler
+
+    NAME
+	XML_SetNotStandaloneHandler -- set the not-standalone handler
+
+    SYNOPSIS
+	XML_SetNotStandaloneHandler(parser, handler)
+	                            A0      A1
+
+	VOID XML_SetNotStandaloneHandler(XML_Parser, XML_NotStandaloneHandler);
+
+    FUNCTION
+	Registers a handler called when the document is not standalone (it has
+	an external subset or references a parameter entity) but does not
+	declare standalone="yes". Returning 0 aborts parsing with
+	XML_ERROR_NOT_STANDALONE:
+
+	    int handler(void *userData);
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetParamEntityParsing()
+expat.library/XML_GetErrorCode
+
+    NAME
+	XML_GetErrorCode -- return the code of the last parse error
+
+    SYNOPSIS
+	code = XML_GetErrorCode(parser)
+	D0                      A0
+
+	enum XML_Error XML_GetErrorCode(XML_Parser);
+
+    FUNCTION
+	Returns the error code for the most recent parse failure. Call this
+	after XML_Parse() or XML_ParseBuffer() returns XML_STATUS_ERROR. Pass
+	the code to XML_ErrorString() for a human-readable message.
+
+    INPUTS
+	parser - parser handle.
+
+    RESULT
+	One of the XML_Error enumeration values (XML_ERROR_NONE when no error
+	has occurred).
+
+    SEE ALSO
+	XML_ErrorString(), XML_Parse(), XML_GetCurrentLineNumber()
+expat.library/XML_ErrorString
+
+    NAME
+	XML_ErrorString -- return a string describing an error code
+
+    SYNOPSIS
+	string = XML_ErrorString(code)
+	D0                       D0
+
+	const XML_LChar *XML_ErrorString(enum XML_Error);
+
+    FUNCTION
+	Returns a static, read-only English description of the given XML_Error
+	code, such as "out of memory" or "not well-formed (invalid token)".
+
+    INPUTS
+	code - an XML_Error value, typically from XML_GetErrorCode().
+
+    RESULT
+	Pointer to a read-only string, or NULL if the code is out of range. Do
+	not free it.
+
+    SEE ALSO
+	XML_GetErrorCode()
+expat.library/XML_GetCurrentByteIndex
+
+    NAME
+	XML_GetCurrentByteIndex -- byte offset of the current parse position
+
+    SYNOPSIS
+	index = XML_GetCurrentByteIndex(parser)
+	D0                              A0
+
+	LONG XML_GetCurrentByteIndex(XML_Parser);
+
+    FUNCTION
+	Returns the byte offset, from the start of the whole document, of the
+	first byte of the current event (or of the error). Useful for locating
+	an error in the original stream.
+
+    INPUTS
+	parser - parser handle.
+
+    RESULT
+	The byte index, or -1 if no parse is in progress.
+
+    SEE ALSO
+	XML_GetCurrentLineNumber(), XML_GetCurrentColumnNumber(),
+	XML_GetCurrentByteCount()
+expat.library/XML_GetCurrentLineNumber
+
+    NAME
+	XML_GetCurrentLineNumber -- line number of the current parse position
+
+    SYNOPSIS
+	line = XML_GetCurrentLineNumber(parser)
+	D0                              A0
+
+	LONG XML_GetCurrentLineNumber(XML_Parser);
+
+    FUNCTION
+	Returns the one-based line number of the current event or error. May be
+	called from any handler, or after a parse failure.
+
+    INPUTS
+	parser - parser handle.
+
+    RESULT
+	The current line number (first line is 1).
+
+    SEE ALSO
+	XML_GetCurrentColumnNumber(), XML_GetCurrentByteIndex()
+expat.library/XML_GetCurrentColumnNumber
+
+    NAME
+	XML_GetCurrentColumnNumber -- column of the current parse position
+
+    SYNOPSIS
+	column = XML_GetCurrentColumnNumber(parser)
+	D0                                  A0
+
+	LONG XML_GetCurrentColumnNumber(XML_Parser);
+
+    FUNCTION
+	Returns the zero-based column number (offset within the current line)
+	of the current event or error.
+
+    INPUTS
+	parser - parser handle.
+
+    RESULT
+	The current column number (first column is 0).
+
+    SEE ALSO
+	XML_GetCurrentLineNumber(), XML_GetCurrentByteIndex()
+expat.library/XML_GetCurrentByteCount
+
+    NAME
+	XML_GetCurrentByteCount -- number of bytes in the current event
+
+    SYNOPSIS
+	count = XML_GetCurrentByteCount(parser)
+	D0                              A0
+
+	LONG XML_GetCurrentByteCount(XML_Parser);
+
+    FUNCTION
+	Returns the number of bytes of markup or content that make up the
+	current event, as seen in the input stream.
+
+    INPUTS
+	parser - parser handle.
+
+    RESULT
+	The byte count, or 0 if the event is inside an internal entity.
+
+    SEE ALSO
+	XML_GetCurrentByteIndex(), XML_GetInputContext()
+expat.library/XML_GetInputContext
+
+    NAME
+	XML_GetInputContext -- return the current input buffer and position
+
+    SYNOPSIS
+	buf = XML_GetInputContext(parser, offset, size)
+	D0                        A0      A1      A2
+
+	const char *XML_GetInputContext(XML_Parser, LONG *, LONG *);
+
+    FUNCTION
+	Returns a pointer to the current input buffer, and through offset and
+	size the position of the current parse point within it and the total
+	number of bytes in the buffer. This lets a handler examine the raw
+	surrounding bytes, for example to echo the source of an event.
+
+	This function is only useful when the library was built with
+	XML_CONTEXT_BYTES defined; otherwise it returns NULL.
+
+    INPUTS
+	parser - parser handle.
+	offset - pointer to a LONG receiving the offset of the current position
+	    within the returned buffer.
+	size   - pointer to a LONG receiving the number of bytes in the buffer.
+
+    RESULT
+	Pointer to the input buffer, or NULL if unavailable. The pointer is
+	valid only within the handler that makes the call; do not free or
+	retain it.
+
+    SEE ALSO
+	XML_GetCurrentByteIndex(), XML_GetCurrentByteCount()
+expat.library/XML_SetUserData
+
+    NAME
+	XML_SetUserData -- set the user-data pointer passed to handlers
+
+    SYNOPSIS
+	XML_SetUserData(parser, p)
+	                A0      A1
+
+	VOID XML_SetUserData(XML_Parser, APTR);
+
+    FUNCTION
+	Sets the value passed as the first (userData) argument to most
+	handlers. Retrieve it with the XML_GetUserData() macro. Has no effect
+	on handlers that receive the parser instead (see
+	XML_UseParserAsHandlerArg()).
+
+    INPUTS
+	parser - parser handle.
+	p      - arbitrary application pointer.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_UseParserAsHandlerArg(), XML_GetUserData() (macro)
+expat.library/XML_DefaultCurrent
+
+    NAME
+	XML_DefaultCurrent -- report the current event to the default handler
+
+    SYNOPSIS
+	XML_DefaultCurrent(parser)
+	                   A0
+
+	VOID XML_DefaultCurrent(XML_Parser);
+
+    FUNCTION
+	When called from within a start-element, end-element, processing
+	instruction or character-data handler, causes the markup that triggered
+	the current call to also be passed to the default handler (set with
+	XML_SetDefaultHandler()). Useful for pass-through / re-serialisation.
+
+    INPUTS
+	parser - parser handle.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetDefaultHandler(), XML_SetDefaultHandlerExpand()
+expat.library/XML_UseParserAsHandlerArg
+
+    NAME
+	XML_UseParserAsHandlerArg -- pass the parser to handlers instead of
+	    user data
+
+    SYNOPSIS
+	XML_UseParserAsHandlerArg(parser)
+	                          A0
+
+	VOID XML_UseParserAsHandlerArg(XML_Parser);
+
+    FUNCTION
+	After this call, handlers that normally receive the user-data pointer
+	receive the XML_Parser as their first argument instead. The user data
+	set with XML_SetUserData() remains accessible via the XML_GetUserData()
+	macro applied to the parser.
+
+    INPUTS
+	parser - parser handle.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetUserData(), XML_GetUserData() (macro)
+expat.library/XML_SetBase
+
+    NAME
+	XML_SetBase -- set the base for resolving relative system identifiers
+
+    SYNOPSIS
+	success = XML_SetBase(parser, p)
+	D0                    A0      A1
+
+	LONG XML_SetBase(XML_Parser, const XML_Char *);
+
+    FUNCTION
+	Sets the base URI used, and passed to relevant handlers, for resolving
+	relative system identifiers in declarations. The string is copied by
+	the library.
+
+    INPUTS
+	parser - parser handle.
+	p      - base URI string, or NULL to clear.
+
+    RESULT
+	Non-zero on success, 0 if memory could not be allocated for the copy.
+
+    SEE ALSO
+	XML_GetBase(), XML_SetExternalEntityRefHandler(),
+	XML_SetNotationDeclHandler()
+expat.library/XML_GetBase
+
+    NAME
+	XML_GetBase -- return the current base identifier
+
+    SYNOPSIS
+	base = XML_GetBase(parser)
+	D0                 A0
+
+	const XML_Char *XML_GetBase(XML_Parser);
+
+    FUNCTION
+	Returns the base URI most recently set with XML_SetBase().
+
+    INPUTS
+	parser - parser handle.
+
+    RESULT
+	Pointer to the base string, or NULL if none has been set. Do not free.
+
+    SEE ALSO
+	XML_SetBase()
+expat.library/XML_GetSpecifiedAttributeCount
+
+    NAME
+	XML_GetSpecifiedAttributeCount -- number of explicitly specified
+	    attributes
+
+    SYNOPSIS
+	count = XML_GetSpecifiedAttributeCount(parser)
+	D0                                     A0
+
+	LONG XML_GetSpecifiedAttributeCount(XML_Parser);
+
+    FUNCTION
+	Valid inside a start-element handler. Returns the number of attributes
+	that were specified in the start tag (as opposed to defaulted from the
+	DTD). Each name/value pair counts as 2, so the value is an index into
+	the atts array marking the boundary between specified and defaulted
+	attributes.
+
+    INPUTS
+	parser - parser handle.
+
+    RESULT
+	Twice the number of specified attributes.
+
+    SEE ALSO
+	XML_SetStartElementHandler(), XML_GetIdAttributeIndex()
+expat.library/XML_GetIdAttributeIndex
+
+    NAME
+	XML_GetIdAttributeIndex -- index of the ID attribute
+
+    SYNOPSIS
+	index = XML_GetIdAttributeIndex(parser)
+	D0                              A0
+
+	LONG XML_GetIdAttributeIndex(XML_Parser);
+
+    FUNCTION
+	Valid inside a start-element handler. Returns the index into the atts
+	array of the attribute declared of type ID in the DTD, or -1 if the
+	element has no ID attribute. As with the attribute array, each pair
+	counts as 2.
+
+    INPUTS
+	parser - parser handle.
+
+    RESULT
+	Index of the ID attribute name in the atts array, or -1.
+
+    SEE ALSO
+	XML_GetSpecifiedAttributeCount(), XML_SetStartElementHandler()
+expat.library/XML_SetEncoding
+
+    NAME
+	XML_SetEncoding -- set the document encoding explicitly
+
+    SYNOPSIS
+	success = XML_SetEncoding(parser, encoding)
+	D0                        A0      A1
+
+	LONG XML_SetEncoding(XML_Parser, const XML_Char *);
+
+    FUNCTION
+	Specifies the character encoding of the document, equivalent to the
+	encoding argument of XML_ParserCreate(). Must be called before the
+	first XML_Parse()/XML_ParseBuffer(); afterwards it has no effect and
+	returns 0.
+
+    INPUTS
+	parser   - parser handle.
+	encoding - encoding name, or NULL to return to auto-detection.
+
+    RESULT
+	Non-zero on success, 0 if parsing has already started.
+
+    SEE ALSO
+	XML_ParserCreate()
+expat.library/XML_SetParamEntityParsing
+
+    NAME
+	XML_SetParamEntityParsing -- control parsing of parameter entities
+
+    SYNOPSIS
+	success = XML_SetParamEntityParsing(parser, parsing)
+	D0                                  A0      A1
+
+	LONG XML_SetParamEntityParsing(XML_Parser,
+	                               enum XML_ParamEntityParsing);
+
+    FUNCTION
+	Controls whether external parameter entities, including the external
+	DTD subset, are parsed. parsing is one of:
+
+	    XML_PARAM_ENTITY_PARSING_NEVER
+	    XML_PARAM_ENTITY_PARSING_UNLESS_STANDALONE
+	    XML_PARAM_ENTITY_PARSING_ALWAYS
+
+	When enabled, references to external parameter entities are reported to
+	the external entity reference handler.
+
+    INPUTS
+	parser  - parser handle.
+	parsing - one of the XML_ParamEntityParsing values.
+
+    RESULT
+	Non-zero on success. Returns 0 if the library was built without DTD
+	support, or if called after parsing has begun.
+
+    SEE ALSO
+	XML_SetExternalEntityRefHandler(), XML_UseForeignDTD()
+expat.library/XML_SetReturnNSTriplet
+
+    NAME
+	XML_SetReturnNSTriplet -- report expanded names as URI/local/prefix
+	    triplets
+
+    SYNOPSIS
+	XML_SetReturnNSTriplet(parser, do_nst)
+	                       A0      D0
+
+	VOID XML_SetReturnNSTriplet(XML_Parser, LONG);
+
+    FUNCTION
+	For a namespace-aware parser, if do_nst is non-zero and a name has a
+	prefix, that name is reported as a three-part string separated by the
+	namespace separator: URI + sep + local_name + sep + prefix. If do_nst
+	is zero (the default) names are reported as URI + sep + local_name.
+
+	Must be called before the first XML_Parse()/XML_ParseBuffer().
+
+    INPUTS
+	parser - namespace-aware parser handle.
+	do_nst - non-zero to enable triplet reporting.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_ParserCreateNS(), XML_SetStartElementHandler()
+expat.library/XML_ExpatVersion
+
+    NAME
+	XML_ExpatVersion -- return the Expat version as a string
+
+    SYNOPSIS
+	version = XML_ExpatVersion()
+
+	const XML_LChar *XML_ExpatVersion(void);
+
+    FUNCTION
+	Returns a static, read-only string identifying the Expat release
+	embedded in the library, of the form "expat_1.95.5".
+
+    INPUTS
+	None.
+
+    RESULT
+	Pointer to a read-only version string. Do not free.
+
+    SEE ALSO
+	XML_ExpatVersionInfo(), XML_GetFeatureList()
+expat.library/XML_ExpatVersionInfo
+
+    NAME
+	XML_ExpatVersionInfo -- return the Expat version as a structure
+
+    SYNOPSIS
+	info = XML_ExpatVersionInfo()
+
+	XML_Expat_Version XML_ExpatVersionInfo(void);
+
+    FUNCTION
+	Returns an XML_Expat_Version structure holding the major, minor and
+	micro components of the Expat version as separate integers.
+
+    INPUTS
+	None.
+
+    RESULT
+	An XML_Expat_Version structure (returned by value).
+
+    SEE ALSO
+	XML_ExpatVersion(), XML_GetFeatureList()
+expat.library/XML_ParserReset
+
+    NAME
+	XML_ParserReset -- reset a parser for reuse
+
+    SYNOPSIS
+	success = XML_ParserReset(parser, encoding)
+	D0                        A0      A1
+
+	LONG XML_ParserReset(XML_Parser, const XML_Char *);
+
+    FUNCTION
+	Returns a parser to its freshly-created state so it can parse a new
+	document without the cost of allocating a new parser. All handlers are
+	cleared except the unknown-encoding handler, and the external state is
+	re-initialised. The namespace (ns) and namespace-triplet settings are
+	preserved. A new protocol encoding may be supplied.
+
+	This function is only valid on a top-level parser; it fails on a parser
+	created by XML_ExternalEntityParserCreate().
+
+    INPUTS
+	parser   - parser handle to reset.
+	encoding - new protocol encoding, or NULL.
+
+    RESULT
+	Non-zero (XML_TRUE) on success, 0 (XML_FALSE) if parser was created for
+	an external entity and cannot be reset.
+
+    SEE ALSO
+	XML_ParserCreate(), XML_ParserFree()
+expat.library/XML_SetSkippedEntityHandler
+
+    NAME
+	XML_SetSkippedEntityHandler -- set the skipped entity handler
+
+    SYNOPSIS
+	XML_SetSkippedEntityHandler(parser, handler)
+	                            A0      A1
+
+	VOID XML_SetSkippedEntityHandler(XML_Parser,
+	                                 XML_SkippedEntityHandler);
+
+    FUNCTION
+	Registers a handler called when an entity reference is skipped rather
+	than expanded: either an undeclared entity that is not an error, or an
+	internal entity reference left unexpanded because a default handler is
+	set:
+
+	    void handler(void *userData, const XML_Char *entityName,
+	                 int is_parameter_entity);
+
+    INPUTS
+	parser  - parser handle.
+	handler - handler function pointer, or NULL to remove.
+
+    RESULT
+	None.
+
+    SEE ALSO
+	XML_SetDefaultHandler(), XML_SetEntityDeclHandler()
+expat.library/XML_UseForeignDTD
+
+    NAME
+	XML_UseForeignDTD -- assume an external DTD subset
+
+    SYNOPSIS
+	error = XML_UseForeignDTD(parser, useDTD)
+	D0                        A0      D0
+
+	enum XML_Error XML_UseForeignDTD(XML_Parser, XML_Bool);
+
+    FUNCTION
+	If useDTD is XML_TRUE, the parser behaves as though the document had an
+	external DTD subset even when it declares none. The external entity
+	reference handler is then called with a NULL systemId, giving the
+	application a chance to supply a DTD. Must be called before the first
+	XML_Parse()/XML_ParseBuffer().
+
+	If the document has no DOCTYPE declaration at all, the DOCTYPE start
+	and end handlers are not called despite the foreign subset being
+	parsed.
+
+    INPUTS
+	parser - parser handle.
+	useDTD - XML_TRUE to enable the foreign DTD assumption.
+
+    RESULT
+	XML_ERROR_NONE on success;
+	XML_ERROR_CANT_CHANGE_FEATURE_ONCE_PARSING if called after parsing has
+	started; XML_ERROR_FEATURE_REQUIRES_XML_DTD if the library was built
+	without DTD support.
+
+    SEE ALSO
+	XML_SetExternalEntityRefHandler(), XML_SetParamEntityParsing()
+expat.library/XML_GetFeatureList
+
+    NAME
+	XML_GetFeatureList -- list compile-time features of the library
+
+    SYNOPSIS
+	features = XML_GetFeatureList()
+
+	const XML_Feature *XML_GetFeatureList(void);
+
+    FUNCTION
+	Returns a pointer to a static, read-only array of XML_Feature entries
+	describing the optional features compiled into this build of Expat
+	(such as XML_DTD, XML_NS, context bytes, and the size of XML_Char). The
+	array is terminated by an entry whose feature field is
+	XML_FEATURE_END.
+
+    INPUTS
+	None.
+
+    RESULT
+	Pointer to a read-only XML_Feature array. Do not free.
+
+    SEE ALSO
+	XML_ExpatVersion(), XML_ExpatVersionInfo()

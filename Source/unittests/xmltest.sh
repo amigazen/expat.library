@@ -18,7 +18,7 @@ if [ ! "$1" = '' ] ; then
         FILE="`basename \"$1\"`"
         DIR="`dirname \"$1\"`"
         DIR="`dirname \"$DIR\"`"
-        ../xmlwf/xmlwf -d /tmp "$DIR/$FILE"
+        /xmlwf/xmlwf -d /tmp "$DIR/$FILE"
         diff -u "$DIR/out/$FILE" "/tmp/$FILE" >$OUTPUT
         ERR=$?
         rm "/tmp/$FILE"

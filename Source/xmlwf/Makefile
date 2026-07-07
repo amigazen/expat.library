@@ -1,6 +1,6 @@
 # Makefile for xmlwf on AmigaOS
 
-INCDIR= ../include
+INCDIR= /include
 CPU = -m68020-60
 LDFLAGS=
 CFLAGS= -g -O2 $(CPU) -Wall -Wmissing-prototypes -Wstrict-prototypes -fexceptions -I$(INCDIR) -I..

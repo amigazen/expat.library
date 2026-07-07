@@ -7,13 +7,7 @@
 #ifndef XML_CHARDATA_H
 #define XML_CHARDATA_H 1
 
-#ifndef XML_VERSION
-#ifndef AMIGA
-#include "expat.h"                      /* need XML_Char */
-#else
 #include <expat/expat.h>
-#endif
-#endif
 
 
 typedef struct {

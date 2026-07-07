@@ -1,7 +1,7 @@
 # Make test suite
 # requires check from http://check.sourceforge.net
 
-INCDIR = ../include
+INCDIR = /include
 CPU = -m68020-60
 CPPFLAGS = 
 LDFLAGS = 

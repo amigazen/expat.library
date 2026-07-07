@@ -1,6 +1,6 @@
 # Makefile for examples
 
-INCDIR = ../include
+INCDIR = /include
 CPU = -m68020-60
 CPPFLAGS = 
 LDFLAGS = -noixemul

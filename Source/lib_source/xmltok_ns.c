@@ -1,12 +1,14 @@
 const ENCODING *
 NS(XmlGetUtf8InternalEncoding)(void)
 {
+  expat_xmltok_init_encodings();
   return &ns(internal_utf8_encoding).enc;
 }
 
 const ENCODING *
 NS(XmlGetUtf16InternalEncoding)(void)
 {
+  expat_xmltok_init_encodings();
 #if BYTEORDER == 1234
   return &ns(internal_little2_encoding).enc;
 #elif BYTEORDER == 4321
@@ -52,6 +54,7 @@ NS(XmlInitEncoding)(INIT_ENCODING *p, const ENCODING **encPtr,
   int i = getEncodingIndex(name);
   if (i == UNKNOWN_ENC)
     return 0;
+  expat_xmltok_init_encodings();
   SET_INIT_ENC_INDEX(p, i);
   p->initEnc.scanners[XML_PROLOG_STATE] = NS(initScanProlog);
   p->initEnc.scanners[XML_CONTENT_STATE] = NS(initScanContent);

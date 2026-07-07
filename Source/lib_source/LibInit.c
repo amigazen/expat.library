@@ -16,6 +16,8 @@
 #include <exec/resident.h>
 #include <exec/initializers.h>
 
+#include <clib/compiler-specific.h>
+
 #ifdef __MAXON__
 #include <clib/exec_protos.h>
 #else
@@ -24,15 +26,15 @@
 #include "compiler.h"
 
 #ifdef __GNUC__
-#include "../include/expat/expatbase.h"
+#include "/include/expat/expatbase.h"
 #elif VBCC
 #include "include/expat/expatbase.h"
 #else
 #include "/include/expat/expatbase.h"
 #endif
 
-ULONG __saveds __stdargs L_OpenLibs(struct ExpatBase *ExpatBase);
-void  __saveds __stdargs L_CloseLibs(void);
+ULONG __SAVE_DS__ __STDARGS__ L_OpenLibs(struct ExpatBase *ExpatBase);
+VOID  __SAVE_DS__ __STDARGS__ L_CloseLibs(void);
 
 struct ExecBase      *SysBase       = NULL;
 struct IntuitionBase *IntuitionBase = NULL;
@@ -129,7 +131,7 @@ struct MyDataInit                      /* do not change */
    ! opened once (when using global library bases).
    ---------------------------------------------------------------------------------------- */
 
-ULONG __saveds __stdargs L_OpenLibs(struct ExpatBase *ExpatBase)
+ULONG __SAVE_DS__ __STDARGS__ L_OpenLibs(struct ExpatBase *ExpatBase)
 {
  SysBase = (*((struct ExecBase **) 4));
 
@@ -159,7 +161,7 @@ ULONG __saveds __stdargs L_OpenLibs(struct ExpatBase *ExpatBase)
    ! Additionally, there should be protection, that a library won't be closed twice.
    ---------------------------------------------------------------------------------------- */
 
-void __saveds __stdargs L_CloseLibs(void)
+VOID __SAVE_DS__ __STDARGS__ L_CloseLibs(void)
 {
  if(GfxBase)       CloseLibrary((struct Library *) GfxBase);
  if(IntuitionBase) CloseLibrary((struct Library *) IntuitionBase);
