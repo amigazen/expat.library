@@ -1,0 +1,98 @@
+==id $VER: expat_lib.sfd 1.1 (7.7.2026)
+*"expat.library"
+==base _ExpatBase
+==basetype struct Library *
+==libname expat.library
+==include <expat/expat.h>
+==typedef XML_Char
+==typedef XML_Parser
+==typedef XML_EntityDeclHandler
+==typedef XML_StartDoctypeDeclHandler
+==typedef XML_EndDoctypeDeclHandler
+==typedef XML_UnparsedEntityDeclHandler
+==typedef XML_StartElementHandler
+==typedef XML_ElementDeclHandler
+==typedef XML_EndElementHandler
+==typedef XML_NotationDeclHandler
+==typedef XML_NotStandaloneHandler 
+==typedef XML_Memory_Handling_Suite
+==typedef XML_CharacterDataHandler
+==typedef XML_SkippedEntityHandler
+==typedef XML_ProcessingInstructionHandler
+==typedef XML_CommentHandler
+==typedef XML_StartCdataSectionHandler
+==typedef XML_EndCdataSectionHandler
+==typedef XML_DefaultHandler
+==typedef XML_ExternalEntityRefHandler
+==typedef XML_UnknownEncodingHandler
+==typedef XML_StartNamespaceDeclHandler
+==typedef XML_EndNamespaceDeclHandler
+==typedef XML_XmlDeclHandler
+==typedef XML_AttlistDeclHandler
+==typedef XML_Error
+==typedef XML_LChar
+==typedef XML_Bool
+==typedef XML_Feature
+==typedef XML_Expat_Version
+==typedef char
+==bias 30
+==public
+XML_Parser XML_ParserCreate(const XML_Char *encodingName) (a0)
+XML_Parser XML_ParserCreateNS(const XML_Char *encodingName, XML_Char nsSep) (a0,d0)
+XML_Parser XML_ParserCreate_MM(const XML_Char *encoding, const XML_Memory_Handling_Suite *memsuite, const XML_Char *namespaceSeparator) (a0,a1,a2)
+XML_Parser XML_ExternalEntityParserCreate(XML_Parser parser, const XML_Char *context, const XML_Char *encoding) (a0,a1,a2)
+VOID XML_ParserFree(XML_Parser parser) (a0)
+LONG XML_Parse(XML_Parser parser, const char *s, LONG len, LONG isFinal) (a0,a1,d0,d1)
+LONG XML_ParseBuffer(XML_Parser parser, LONG len, LONG isFinal) (a0,d0,d1)
+APTR XML_GetBuffer(XML_Parser parser, LONG len) (a0,d0)
+VOID XML_SetStartElementHandler(XML_Parser parser, XML_StartElementHandler start) (a0,a1)
+VOID XML_SetEndElementHandler(XML_Parser parser, XML_EndElementHandler end) (a0,a1)
+VOID XML_SetElementHandler(XML_Parser parser, XML_StartElementHandler start, XML_EndElementHandler end) (a0,a1,a2)
+VOID XML_SetCharacterDataHandler(XML_Parser parser, XML_CharacterDataHandler handler) (a0,a1)
+VOID XML_SetProcessingInstructionHandler(XML_Parser parser, XML_ProcessingInstructionHandler handler) (a0,a1)
+VOID XML_SetCommentHandler(XML_Parser parser, XML_CommentHandler handler) (a0,a1)
+VOID XML_SetStartCdataSectionHandler(XML_Parser parser, XML_StartCdataSectionHandler start) (a0,a1)
+VOID XML_SetEndCdataSectionHandler(XML_Parser parser, XML_EndCdataSectionHandler end) (a0,a1)
+VOID XML_SetCdataSectionHandler(XML_Parser parser, XML_StartCdataSectionHandler start, XML_EndCdataSectionHandler end) (a0,a1,a2)
+VOID XML_SetDefaultHandler(XML_Parser parser, XML_DefaultHandler handler) (a0,a1)
+VOID XML_SetDefaultHandlerExpand(XML_Parser parser, XML_DefaultHandler handler) (a0,a1)
+VOID XML_SetExternalEntityRefHandler(XML_Parser parser, XML_ExternalEntityRefHandler handler) (a0,a1)
+VOID XML_SetExternalEntityRefHandlerArg(XML_Parser parser, APTR arg) (a0,a1)
+VOID XML_SetUnknownEncodingHandler(XML_Parser parser, XML_UnknownEncodingHandler handler, APTR data) (a0,a1,a2)
+VOID XML_SetStartNamespaceDeclHandler(XML_Parser parser, XML_StartNamespaceDeclHandler start) (a0,a1)
+VOID XML_SetEndNamespaceDeclHandler(XML_Parser parser, XML_EndNamespaceDeclHandler end) (a0,a1)
+VOID XML_SetNamespaceDeclHandler(XML_Parser parser, XML_StartNamespaceDeclHandler start, XML_EndNamespaceDeclHandler end) (a0,a1,a2)
+VOID XML_SetXmlDeclHandler(XML_Parser parser, XML_XmlDeclHandler handler) (a0,a1)
+VOID XML_SetStartDoctypeDeclHandler(XML_Parser parser, XML_StartDoctypeDeclHandler start) (a0,a1)
+VOID XML_SetEndDoctypeDeclHandler(XML_Parser parser, XML_EndDoctypeDeclHandler end) (a0,a1)
+VOID XML_SetDoctypeDeclHandler(XML_Parser parser, XML_StartDoctypeDeclHandler start, XML_EndDoctypeDeclHandler end) (a0,a1,a2)
+VOID XML_SetElementDeclHandler(XML_Parser parser, XML_ElementDeclHandler eldecl) (a0,a1)
+VOID XML_SetAttlistDeclHandler(XML_Parser parser, XML_AttlistDeclHandler attdecl) (a0,a1)
+VOID XML_SetEntityDeclHandler(XML_Parser parser, XML_EntityDeclHandler handler) (a0,a1)
+VOID XML_SetUnparsedEntityDeclHandler(XML_Parser parser, XML_UnparsedEntityDeclHandler handler) (a0,a1)
+VOID XML_SetNotationDeclHandler(XML_Parser parser, XML_NotationDeclHandler handler) (a0,a1)
+VOID XML_SetNotStandaloneHandler(XML_Parser parser, XML_NotStandaloneHandler handler) (a0,a1)
+enum XML_Error XML_GetErrorCode(XML_Parser parser) (a0)
+const XML_LChar * XML_ErrorString(enum XML_Error code) (d0)
+LONG XML_GetCurrentByteIndex(XML_Parser parser) (a0)
+LONG XML_GetCurrentLineNumber(XML_Parser parser) (a0)
+LONG XML_GetCurrentColumnNumber(XML_Parser parser) (a0)
+LONG XML_GetCurrentByteCount(XML_Parser parser) (a0)
+const char * XML_GetInputContext(XML_Parser parser, LONG *offset, LONG *size) (a0,a1,a2)
+VOID XML_SetUserData(XML_Parser parser, APTR p) (a0,a1)
+VOID XML_DefaultCurrent(XML_Parser parser) (a0)
+VOID XML_UseParserAsHandlerArg(XML_Parser parser) (a0)
+LONG XML_SetBase(XML_Parser parser, const XML_Char *p) (a0,a1)
+const XML_Char * XML_GetBase(XML_Parser parser) (a0)
+LONG XML_GetSpecifiedAttributeCount(XML_Parser parser) (a0)
+LONG XML_GetIdAttributeIndex(XML_Parser parser) (a0)
+LONG XML_SetEncoding(XML_Parser parser, const XML_Char *encoding) (a0,a1)
+LONG XML_SetParamEntityParsing(XML_Parser parser, enum XML_ParamEntityParsing parsing) (a0,a1)
+VOID XML_SetReturnNSTriplet(XML_Parser parser, LONG do_nst) (a0,d0)
+const XML_LChar * XML_ExpatVersion() ()
+XML_Expat_Version XML_ExpatVersionInfo() ()
+LONG XML_ParserReset(XML_Parser parser, const XML_Char *encoding) (a0,a1)
+VOID XML_SetSkippedEntityHandler(XML_Parser parser, XML_SkippedEntityHandler handler) (a0,a1)
+enum XML_Error XML_UseForeignDTD(XML_Parser parser, XML_Bool useDTD) (a0,d0)
+const XML_Feature * XML_GetFeatureList() ()
+==end
